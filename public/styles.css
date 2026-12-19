@@ -227,6 +227,34 @@ input.searchBar {
 .dict-intermediate { --category-color: var(--intermediate-color); }
 .dict-advanced { --category-color: var(--advanced-color); }
 .dict-elite { --category-color: var(--elite-color); }
+.dict-easter-egg {
+    --category-color: var(--elite-color);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        var(--arena-color) 0,
+        var(--arena-color) 16px,
+        var(--fundamentals-color) 16px,
+        var(--fundamentals-color) 32px,
+        var(--alignment-color) 32px,
+        var(--alignment-color) 48px,
+        var(--meter-system-color) 48px,
+        var(--meter-system-color) 64px,
+        var(--flats-exits-color) 64px,
+        var(--flats-exits-color) 80px,
+        var(--circle-moves-color) 80px,
+        var(--circle-moves-color) 96px,
+        var(--follow-moves-color) 96px,
+        var(--follow-moves-color) 112px,
+        var(--beginner-color) 112px,
+        var(--beginner-color) 128px,
+        var(--intermediate-color) 128px,
+        var(--intermediate-color) 144px,
+        var(--advanced-color) 144px,
+        var(--advanced-color) 160px,
+        var(--elite-color) 160px,
+        var(--elite-color) 176px
+    );
+}
 
 .dictEntry {
     margin: 20px 0 20px 0;

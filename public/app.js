@@ -1,7 +1,7 @@
 // todo - make "unsaved changes" popup before leaving routine with unsaved changes
 // todo - make it so that the admin delete old routines button also deletes inactive anonymous accounts themselves if they have no associated routines within the past 7 days (to prevent orphaned accounts and save space, since anonymous accounts are only needed if the user has active routines that they want to keep editing without signing in)
 
-const tagOrder = ['The Arena', 'Fundamentals', 'Alignment', 'Meter System', 'Flats & Exits', 'Circle Moves', 'Follow Moves', 'Beginner', 'Intermediate', 'Advanced', 'Elite'];
+const tagOrder = ['The Arena', 'Fundamentals', 'Alignment', 'Meter System', 'Flats & Exits', 'Circle Moves', 'Follow Moves', 'Beginner', 'Intermediate', 'Advanced', 'Elite', 'Easter Egg'];
 
 // Array to store local data
 let localData = [];
@@ -117,6 +117,14 @@ async function loadLocalData(searchTerm = '', searchCategory = 'all') {
             return false;
         }
 
+        // The Shwammy Comb entry is hidden unless searched for directly by name
+        if (entryId.includes('shwammy-comb')
+            || entryId === '1797653191487_657'
+            || /^shwammy comb$/i.test((entryData.dictName || '').trim())) {
+            const term = normalizeSearchText(searchTerm);
+            return term.length >= 3 && normalizeSearchText(entryData.dictName).startsWith(term);
+        }
+
         // Then: text filter
         const term = normalizeSearchText(searchTerm);
         const visibleDictDef = getVisibleDictDef(entryData.dictDef);
@@ -174,7 +182,7 @@ function populateCategoryDropdown() {
     heading.textContent = 'Filter Categories';
     dropdownContent.appendChild(heading);
 
-    tagOrder.forEach(tag => {
+    tagOrder.filter(tag => tag !== 'Easter Egg').forEach(tag => {
         const label = document.createElement('label');
         label.classList.add('block');
 
