@@ -55,13 +55,18 @@
 </div>
 
 <div class="floatingActions">
-    <button type="button" class="floatingActionButton" id="infoToggleBtn" title="About" aria-label="About">
-        <i class="fa-solid fa-info" aria-hidden="true"></i>
+    <div class="floatingActionItems">
+        <button type="button" class="floatingActionButton" id="infoToggleBtn" title="About" aria-label="About">
+            <i class="fa-solid fa-info" aria-hidden="true"></i>
+        </button>
+        <a class="floatingActionButton" href="/" title="Back to Dictionary" aria-label="Back to Dictionary">
+            <i class="fa-solid fa-book" aria-hidden="true"></i>
+        </a>
+        <div class="floatingActionSlot" id="themeToggleSlot"></div>
+    </div>
+    <button type="button" class="floatingActionButton floatingMenuButton" id="floatingMenuBtn" title="Menu" aria-label="Menu" aria-expanded="false">
+        <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
     </button>
-    <a class="floatingActionButton" href="/" title="Back to Dictionary" aria-label="Back to Dictionary">
-        <i class="fa-solid fa-book" aria-hidden="true"></i>
-    </a>
-    <div class="floatingActionSlot" id="themeToggleSlot"></div>
 </div>
 
 <div id="search-container">

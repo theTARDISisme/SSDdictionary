@@ -5,19 +5,19 @@
     <!-- Primary Meta Tags -->
     <title>SSD Dictionary Web App</title>
     <meta name="title" content="SSD Dictionary Web App">
-    <meta name="description" content="The Unofficial, Searchable Star Stable Dressage Dictionary Database">
+    <meta name="description" content="The Unofficial, Searchable Star Stable Dressage Dictionary Database and Routine Builder">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://ssddictionary.web.app">
     <meta property="og:title" content="SSD Dictionary Web App">
-    <meta property="og:description" content="The Unofficial, Searchable Star Stable Dressage Dictionary Database">
+    <meta property="og:description" content="The Unofficial, Searchable Star Stable Dressage Dictionary Database and Routine Builder">
     <meta property="og:image" content="https://ssddictionary.web.app/images/social-preview.png">
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://ssddictionary.web.app">
     <meta property="twitter:title" content="SSD Dictionary Web App">
-    <meta property="twitter:description" content="The Unofficial, Searchable Star Stable Dressage Dictionary Database">
+    <meta property="twitter:description" content="The Unofficial, Searchable Star Stable Dressage Dictionary Database and Routine Builder">
     <meta property="twitter:image" content="https://ssddictionary.web.app/images/social-preview.png">
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -37,7 +37,7 @@
 <div class="header">
     <div>
         <h1>SSD Dictionary Web App</h1>
-        <p>The <i>Unofficial</i>, Searchable Star Stable Dressage Dictionary Database</p>
+        <p>The <i>Unofficial</i>, Searchable Star Stable Dressage Dictionary Database and Routine Builder</p>
 
     </div>
 </div>
@@ -50,13 +50,18 @@
 </div>
 
 <div class="floatingActions">
-    <button type="button" class="floatingActionButton" id="infoToggleBtn" title="About" aria-label="About">
-        <i class="fa-solid fa-info" aria-hidden="true"></i>
+    <div class="floatingActionItems">
+        <button type="button" class="floatingActionButton" id="infoToggleBtn" title="About" aria-label="About">
+            <i class="fa-solid fa-info" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="floatingActionButton" id="routineOpenBtn" title="Routine Builder" aria-label="Routine Builder">
+            <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+        </button>
+        <div class="floatingActionSlot" id="themeToggleSlot"></div>
+    </div>
+    <button type="button" class="floatingActionButton floatingMenuButton" id="floatingMenuBtn" title="Menu" aria-label="Menu" aria-expanded="false">
+        <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
     </button>
-    <button type="button" class="floatingActionButton" id="routineOpenBtn" title="Routine Builder" aria-label="Routine Builder">
-        <i class="fa-solid fa-list-check" aria-hidden="true"></i>
-    </button>
-    <div class="floatingActionSlot" id="themeToggleSlot"></div>
 </div>
 
 <div id="search-container">

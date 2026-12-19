@@ -14,12 +14,12 @@ html {
     --background-color: #ebebeb;
     --background-dots: #00000038;
     --button-transparent-color: #ffffff8c;
-    --button-transparent-hover-color: #D3D3D38C;
+    --button-transparent-hover-color: #FFFFFF4A;
     --header-color: #ffffff;
     --surface-color: #fdfdfd;
     --surface-alt-color: #f5f2f7;
     --surface-alt-2-color: #f8f6fa;
-    --surface-hover-color: #ededed;
+    --surface-hover-color: #f4f4f4;
     --field-color: #ffffff;
     --text-color: #000000;
     --text-on-primary: #ffffff;
@@ -278,7 +278,7 @@ p.dictDef {
 }
 
 .dictLink:hover {
-    color: var(--dictlink-hover-color);
+    color: color-mix(in srgb, var(--category-color) 30%, var(--category-ink));
     transition: all 150ms ease-in-out;
 
 }
@@ -391,8 +391,6 @@ body.routineAddEnabled .routineAddIcon {
 
 .buttonIcon:hover {
     transition: all 150ms ease-in-out;
-
-    color: var(--dictlink-hover-color);
 }
 
 .entryActions .dropdownIcon,
@@ -537,6 +535,62 @@ body.routineAddEnabled .routineAddIcon {
     height: 18px;
 }
 
+.floatingActionItems {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+@media (max-width: 900px) {
+    .floatingActionItems {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        left: 0;
+        opacity: 0;
+        transform: translateY(10px);
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 200ms ease, transform 200ms ease, visibility 0s 200ms;
+    }
+
+    .floatingActions.open .floatingActionItems {
+        opacity: 1;
+        transform: translateY(0);
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 200ms ease, transform 200ms ease, visibility 0s;
+    }
+
+    .floatingActions.open .floatingActionItems > * {
+        animation: floatingActionItemIn 200ms ease-out backwards;
+    }
+
+    .floatingActions.open .floatingActionItems > *:nth-child(2) {
+        animation-delay: 40ms;
+    }
+
+    .floatingActions.open .floatingActionItems > *:nth-child(3) {
+        animation-delay: 80ms;
+    }
+}
+
+@media (min-width: 901px) {
+    .floatingMenuButton {
+        display: none;
+    }
+}
+
+@keyframes floatingActionItemIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .infoPanel {
     position: fixed;
     bottom: 20px;
@@ -622,9 +676,28 @@ body.routineAddEnabled .routineAddIcon {
 }
 
 span.closeEntryButton {
-    font-size: 1.7em;
-    line-height: 0.4em;
-    padding-left: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: 6px;
+    border-radius: 10px;
+    background-color: var(--button-transparent-color);
+    color: var(--text-color);
+    font-family: var(--main-font), sans-serif;
+    font-size: 1.2em;
+    font-weight: 900;
+    line-height: 1;
+    box-sizing: border-box;
+    padding-top: 1.2px;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: all 150ms ease-in-out;
+}
+
+span.closeEntryButton:hover {
+    background-color: var(--button-transparent-hover-color);
 }
 
 div#dictionary-container {
@@ -748,7 +821,6 @@ div#dictionary-container {
 .routineListItem:focus-visible {
     background-color: var(--surface-hover-color);
     transform: translateY(-1px);
-    box-shadow: 0px 5px 12px #00000045;
 }
 
 .routineListItem:focus-visible {
@@ -1358,6 +1430,30 @@ body.routineDragging {
 .routineToast.show {
     opacity: 1;
     transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+.routineToast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.routineToastAction {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--button-transparent-color);
+    color: var(--primary-color);
+    font-family: var(--main-font), sans-serif;
+    font-size: 0.9em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease-in-out;
+}
+
+.routineToastAction:hover {
+    background-color: var(--button-transparent-hover-color);
 }
 
 [hidden] {
@@ -1383,7 +1479,7 @@ body.routineDragging {
 .routineDrawer {
     position: fixed;
     top: 0;
-    right: calc(-1 * var(--scrollbar-w, 0px));
+    right: 0;
     bottom: 0;
     width: calc(min(540px, 100vw) + var(--scrollbar-w, 0px));
     background-color: var(--header-color);
@@ -1534,6 +1630,10 @@ body.routineDragging {
     box-shadow:none;
 }
 
+.routineItemMain .dictEntry {
+    box-shadow:none;
+}
+
 .routineItem .embeddedDictEntry {
     width: 100%;
 }
@@ -1671,8 +1771,10 @@ body.routineDragging {
     font-size: 1.1em;
 }
 
-.routineViewMode .embeddedDictEntry {
-    box-shadow: none;
+.routineItemMain .fromLink {
+    width: auto;
+    margin-top: 2px;
+    margin-bottom: 2px;
 }
 
 @media (max-width: 550px) {
@@ -1806,7 +1908,7 @@ html[data-theme="dark"] {
     --background-color: #0a0a0a;
     --background-dots: #ffffff38;
     --button-transparent-color: #0000008c;
-    --button-transparent-hover-color: #2929298C;
+    --button-transparent-hover-color: #0000004a;
     --header-color: #080709;
     --surface-color: #1b1b1b;
     --surface-alt-color: #332b4d;
