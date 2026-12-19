@@ -624,7 +624,7 @@ body.routineAddEnabled .routineAddIcon {
     bottom: 20px;
     left: 80px;
     max-width: 320px;
-    width: calc(100vw - 40px);
+    width: calc(100vw - 100px);
     background-color: var(--header-color);
     color: var(--text-color);
     border-radius: 10px;
@@ -1982,7 +1982,9 @@ html[data-theme="dark"] {
     --advanced-color: #33163A;
     --elite-color: #3D1128;
     --category-ink: #ffffff;
-    .dictImg .dictVideo {
-        filter: brightness(70%) contrast(110%);
-    }
+}
+
+html[data-theme="dark"] .dictImg,
+html[data-theme="dark"] .dictVideo {
+    filter: brightness(75%) contrast(110%);
 }

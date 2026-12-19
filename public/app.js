@@ -219,19 +219,33 @@ window.onload = function () {
     const infoPanel = document.getElementById('infoPanel');
     if (infoToggleBtn && infoPanel) {
         let infoPanelCloseTimer = null;
+        const openInfoPanel = function () {
+            clearTimeout(infoPanelCloseTimer);
+            infoPanel.classList.remove('closing');
+            infoPanel.hidden = false;
+            infoToggleBtn.classList.add('active');
+        };
+        const closeInfoPanel = function () {
+            infoPanel.classList.add('closing');
+            infoToggleBtn.classList.remove('active');
+            infoPanelCloseTimer = setTimeout(() => {
+                infoPanel.hidden = true;
+                infoPanel.classList.remove('closing');
+            }, 200);
+        };
         infoToggleBtn.addEventListener('click', function () {
             if (infoPanel.hidden) {
-                clearTimeout(infoPanelCloseTimer);
-                infoPanel.classList.remove('closing');
-                infoPanel.hidden = false;
-                infoToggleBtn.classList.add('active');
+                openInfoPanel();
             } else {
-                infoPanel.classList.add('closing');
-                infoToggleBtn.classList.remove('active');
-                infoPanelCloseTimer = setTimeout(() => {
-                    infoPanel.hidden = true;
-                    infoPanel.classList.remove('closing');
-                }, 200);
+                closeInfoPanel();
+            }
+        });
+        document.addEventListener('click', function (event) {
+            if (infoPanel.hidden) {
+                return;
+            }
+            if (!infoPanel.contains(event.target) && !infoToggleBtn.contains(event.target)) {
+                closeInfoPanel();
             }
         });
     }
