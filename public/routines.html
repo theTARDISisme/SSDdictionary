@@ -26,6 +26,7 @@
     <link rel="manifest" href="/site.webmanifest">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="styles.css">
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-compat.js"></script>
     <script src="firebase-config.js"></script>
@@ -33,30 +34,60 @@
     <script src="https://kit.fontawesome.com/c11e4bdbae.js" crossorigin="anonymous"></script>
 </head>
 <body>
+<script>
+    const routineParams = new URLSearchParams(window.location.search);
+    const routineQuery = routineParams.toString();
+    window.location.replace('/' + (routineQuery ? '?' + routineQuery : '') + '#routine');
+</script>
 <div class="header">
     <div>
-        <h1>SSD Dictionary Web App - Routine Builder</h1>
+        <h1>SSD Dictionary Web App</h1>
         <p>The <i>Unofficial</i>, Searchable Star Stable Dressage Dictionary Database</p>
-        <p>Entries and media sourced from <a href="https://www.starstabledressage.com/" target="_blank">Star Stable Dressage</a>. This website has no affiliation with SSD.</p>
-        <p>To report bugs or provide feedback, join the <a href="https://discord.gg/NfwwVBD6vq" target="_blank">Discord Server</a>.</p>
-        <p>Created by Antonia Majorsnake and Rose Cherryleaf.</p>
-        <p><a href="/">Back to Dictionary</a></p>
+        <h2>Routine Builder</h2>
     </div>
+</div>
+
+<div class="infoPanel" id="infoPanel" hidden>
+    <p><b>Routine Builder:</b> Search for moves below and click <b>+</b> on an entry to add it to your routine. Drag items by the handle to reorder, add notes for transitions or reminders, then use <b>Share</b> for a link or <b>View Mode</b> for a clean presentation. Sign in with Google to keep your routines permanently — guest routines only save in this browser.</p>
+    <p>Entries and media sourced from <a href="https://www.starstabledressage.com/" target="_blank">Star Stable Dressage</a>. This website has no affiliation with SSD.</p>
+    <p>To report bugs or provide feedback, join the <a href="https://discord.gg/NfwwVBD6vq" target="_blank">Discord Server</a>.</p>
+    <p>Created by Antonia Majorsnake and Rose Cherryleaf, owners of Cute Doves (<a href="https://www.instagram.com/sso.cutedoves" target="_blank">Instagram</a>, <a href="https://discord.gg/D8a3DC63y" target="_blank">Discord Server</a>)</p>
+</div>
+
+<div class="floatingActions">
+    <button type="button" class="floatingActionButton" id="infoToggleBtn" title="About" aria-label="About">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+    </button>
+    <a class="floatingActionButton" href="/" title="Back to Dictionary" aria-label="Back to Dictionary">
+        <i class="fa-solid fa-book" aria-hidden="true"></i>
+    </a>
+    <div class="floatingActionSlot" id="themeToggleSlot"></div>
 </div>
 
 <div id="search-container">
     <div class="searchArea container">
-        <input type="text" class="searchBar" id="search-bar" placeholder="Search moves to add">
-        <select class="searchCategory">
-            <optgroup label = "Search By">
-                <option value="all">All</option>
-                <option value="dictName">Move Name</option>
-                <option value="dictDef">Definition</option>
-            </optgroup>
-        </select>
+        <input type="text" class="searchBar" id="search-bar" placeholder="Search dictionary">
+        <div class="searchCategoryWrapper">
+            <select class="searchCategory">
+                <optgroup label = "Search By">
+                    <option value="all">All</option>
+                    <option value="dictName">Move Name</option>
+                    <option value="dictDef">Definition</option>
+                </optgroup>
+            </select>
+            <svg class="selectArrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+        </div>
         <div class="categoryFilter relative" id="categoryFilter">
             <button type="button" class="categoryDropdownToggle" id="categoryFilterButton">
-                <img src="images/bars-filter.svg">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     width="24"
+                     height="24"
+                     fill="currentColor">
+                    <path d="M24,2v3H0V2H24ZM8,23h8v-3H8v3ZM4,14H20v-3H4v3Z"/>
+                </svg>
             </button>
             <div class="categoryDropdown">
                 <div id="categoryDropdownContent" style="overflow-y: scroll; max-height: 200px;">
@@ -95,32 +126,43 @@
             <div class="routineList" id="routine-list"></div>
         </aside>
 
-        <main id="routine-panel" class="routinePanel">
-            <div class="routineTop">
-                <label class="routineTitleField" for="routine-title">
-                    <span>Current Routine</span>
-                    <input type="text" id="routine-title" maxlength="80" placeholder="Untitled routine">
-                </label>
-                <div class="routineActions">
-                    <button type="button" class="routineButton presentationKeep" id="routine-view-btn">View Mode</button>
-                    <button type="button" class="routineButton" id="routine-add-note-btn">Add Note</button>
-                    <button type="button" class="routineButton" id="routine-share-btn">Share</button>
+        <div class="routineMain">
+            <main id="routine-panel" class="routinePanel">
+                <div class="routineTop">
+                    <label class="routineTitleField" for="routine-title">
+                        <span>Current Routine</span>
+                        <input type="text" id="routine-title" maxlength="80" placeholder="Untitled routine">
+                    </label>
+                    <div class="routineActions">
+                        <button type="button" class="routineButton presentationKeep" id="routine-view-btn">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i> <span>View Mode</span>
+                        </button>
+                        <button type="button" class="routineButton" id="routine-add-note-btn">
+                            <i class="fa-solid fa-note-sticky" aria-hidden="true"></i> <span>Add Note</span>
+                        </button>
+                        <button type="button" class="routineButton" id="routine-share-btn">
+                            <i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <span>Share</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <p class="routineStatus" id="routine-status"></p>
-            <div class="routineShareBox" id="routine-share-box" hidden>
-                <input type="text" id="routine-share-link" readonly>
-            </div>
-            <div class="routineItems" id="routine-items"></div>
-        </main>
-    </div>
+                <p class="routineStatus" id="routine-status"></p>
+                <div class="routineShareBox" id="routine-share-box" hidden>
+                    <input type="text" id="routine-share-link" readonly>
+                </div>
+                <div class="routineItems" id="routine-items"></div>
+            </main>
 
-    <section class="routineMovePicker">
-        <h2>Add Moves</h2>
-        <div class="results" id="dictionary-container">
-            <div id="loading-indicator">Loading...</div>
+            <section class="routineMovePicker">
+                <div class="routineMovePickerHeader">
+                    <h2><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i> Add Moves</h2>
+                    <p>Search above, then click <b>+</b> on any entry to add it to your routine.</p>
+                </div>
+                <div class="results" id="dictionary-container">
+                    <div id="loading-indicator">Loading...</div>
+                </div>
+            </section>
         </div>
-    </section>
+    </div>
 </div>
 
 <button class="button" id="backToTopBtn" title="Go to top">&#9650;</button>

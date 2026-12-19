@@ -23,6 +23,7 @@ let routineState = {
     items: [],
     canEdit: true,
     viewMode: false,
+    selected: false,
     saveTimer: null,
     dragIndex: null
 };
@@ -188,6 +189,27 @@ async function refreshSearch(options = {}) {
 
 
 window.onload = function () {
+    const infoToggleBtn = document.getElementById('infoToggleBtn');
+    const infoPanel = document.getElementById('infoPanel');
+    if (infoToggleBtn && infoPanel) {
+        let infoPanelCloseTimer = null;
+        infoToggleBtn.addEventListener('click', function () {
+            if (infoPanel.hidden) {
+                clearTimeout(infoPanelCloseTimer);
+                infoPanel.classList.remove('closing');
+                infoPanel.hidden = false;
+                infoToggleBtn.classList.add('active');
+            } else {
+                infoPanel.classList.add('closing');
+                infoToggleBtn.classList.remove('active');
+                infoPanelCloseTimer = setTimeout(() => {
+                    infoPanel.hidden = true;
+                    infoPanel.classList.remove('closing');
+                }, 200);
+            }
+        });
+    }
+
     populateCategoryDropdown();
 
 
@@ -280,10 +302,20 @@ async function toggleDropdown(iconElement) {
     // Toggle the visibility of the image
     if (media.style.display === 'none' || media.style.display === '') {
         media.style.display = 'flex';
+        media.classList.remove('mediaClosing');
+        media.classList.remove('mediaOpen');
+        void media.offsetWidth;
+        media.classList.add('mediaOpen');
         iconElement.textContent = '▲';
         iconElement.title = 'Collapse Media';
     } else {
-        media.style.display = 'none';
+        media.classList.add('mediaClosing');
+        setTimeout(() => {
+            if (media.classList.contains('mediaClosing')) {
+                media.style.display = 'none';
+                media.classList.remove('mediaClosing');
+            }
+        }, 250);
         iconElement.textContent = '▼';
         iconElement.title = 'Expand Media';
     }
@@ -343,12 +375,21 @@ function createDictionaryEntry(data, insertAfter = null, fromLink = false, optio
     const entry = document.createElement('div');
     entry.classList.add('dictEntry');
 
+    const tagSlug = (data.dictTag || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    if (tagSlug) {
+        entry.classList.add(`dict-${tagSlug}`);
+    }
+
     const docId = data.entryId;
     // Check if it's on the admin page and add buttons if true
     const isAdminPage = document.getElementById('adminDictionaryContainer') !== null;
 
     entry.dataset.docId = data.entryId;
     entry.dataset.dictIndex = data.dictIndex;
+    entry.dataset.instanceId = generateRandId();
 
     // Add the class "fromLink" if the entry is being created from a clicked link
     if (fromLink) {
@@ -403,9 +444,7 @@ function createDictionaryEntry(data, insertAfter = null, fromLink = false, optio
 
     const canAddToRoutine = document.getElementById('routine-panel')
         && !isAdminPage
-        && !options.embedded
-        && routineState.canEdit
-        && !routineState.viewMode;
+        && !options.embedded;
 
     if (canAddToRoutine) {
         const routineAddButton = document.createElement('button');
@@ -520,7 +559,15 @@ function closeEntry(closeEntryButton) {
     // Find the closest dictionary entry container and remove it
     const entry = closeEntryButton.closest('.dictEntry');
     if (entry) {
-        entry.remove();
+        if (entry.classList.contains('closing')) {
+            return;
+        }
+        if (entry.classList.contains('fromLink')) {
+            entry.classList.add('closing');
+            setTimeout(() => entry.remove(), 250);
+        } else {
+            entry.remove();
+        }
     } else {
         console.error('Entry container not found.');
     }
@@ -570,27 +617,35 @@ async function handleDictLinkClick(referencedDictName, docId, linkElement) {
             entryData.docId = docId;
             entryData.entryId = entryId;  // Ensure entryId is set from the referenced entry
 
-            // Find any open 'fromLink' entry with the same docId
-            const existingEntry = document.querySelector(`.dictEntry.fromLink[data-doc-id="${entryId}"]`);
+            // Select the parent div containing the clicked link
+            const parentDiv = linkElement.closest('.dictEntry');
+            const parentId = parentDiv ? parentDiv.dataset.instanceId : null;
+
+            // Find any open 'fromLink' entry for the same referenced entry under this parent
+            const existingEntry = parentId
+                ? document.querySelector(`.dictEntry.fromLink[data-doc-id="${entryId}"][data-parent-id="${parentId}"]`)
+                : null;
 
             if (existingEntry) {
-                // If the entry is already open, close it first
+                // If the entry is already open under this parent, close it and stop (toggle behavior)
                 const closeEntryButton = existingEntry.querySelector('.closeEntryButton');
                 if (closeEntryButton) {
-                    closeEntry(closeEntryButton); // Close the existing open entry
+                    closeEntry(closeEntryButton);
                 }
+                return;
             }
 
             // Generate a new randId for the new entry
             const randId = generateRandId();
 
-            // Select the parent div containing the clicked link
-            const parentDiv = linkElement.closest('.dictEntry');
             if (parentDiv) {
                 parentDiv.setAttribute('data-rand-id', randId); // Set the randId as an attribute on the parent div
             }
 
-            createDictionaryEntry(entryData, randId, true);
+            const newEntry = createDictionaryEntry(entryData, randId, true);
+            if (newEntry && parentId) {
+                newEntry.setAttribute('data-parent-id', parentId);
+            }
         } else {
             console.log('Referenced entry not found.');
         }
@@ -611,6 +666,7 @@ function initRoutineFeature() {
     }
 
     document.getElementById('routine-title').addEventListener('input', handleRoutineTitleInput);
+    window.addEventListener('resize', updateRoutineTitleOverflow);
     document.getElementById('routine-new-btn').addEventListener('click', startNewRoutine);
     document.getElementById('routine-add-note-btn').addEventListener('click', addRoutineNote);
     document.getElementById('routine-share-btn').addEventListener('click', shareCurrentRoutine);
@@ -638,6 +694,80 @@ function initRoutineFeature() {
     }
 
     loadRoutineList();
+
+    const openDrawer = initRoutineDrawer();
+    if (routineIdFromUrl || getRoutineViewModeFromUrl() || window.location.hash === '#routine') {
+        openDrawer();
+    }
+}
+
+function initRoutineDrawer() {
+    const drawer = document.getElementById('routineDrawer');
+    const backdrop = document.getElementById('routineDrawerBackdrop');
+    const openButton = document.getElementById('routineOpenBtn');
+    const closeButton = document.getElementById('routineDrawerClose');
+
+    const updateScrollbarWidth = () => {
+        document.documentElement.style.setProperty('--scrollbar-w', `${window.innerWidth - document.documentElement.clientWidth}px`);
+    };
+    updateScrollbarWidth();
+    window.addEventListener('resize', updateScrollbarWidth);
+
+    if (!drawer) {
+        return () => {};
+    }
+
+    const openRoutineDrawer = () => {
+        drawer.classList.add('open');
+        if (backdrop) {
+            backdrop.classList.add('open');
+        }
+        document.body.classList.add('routineDrawerOpen');
+    };
+
+    const closeRoutineDrawer = () => {
+        drawer.classList.remove('open');
+        if (backdrop) {
+            backdrop.classList.remove('open');
+        }
+        document.body.classList.remove('routineDrawerOpen');
+
+        if (routineState.viewMode) {
+            if (routineState.canEdit) {
+                toggleRoutineViewMode();
+            } else {
+                const cachedRoutineId = localStorage.getItem(routineStorageKey);
+                startNewRoutine();
+                if (cachedRoutineId) {
+                    localStorage.setItem(routineStorageKey, cachedRoutineId);
+                }
+            }
+        }
+    };
+
+    if (openButton) {
+        openButton.addEventListener('click', () => {
+            if (drawer.classList.contains('open')) {
+                closeRoutineDrawer();
+            } else {
+                openRoutineDrawer();
+            }
+        });
+    }
+    if (closeButton) {
+        closeButton.addEventListener('click', closeRoutineDrawer);
+    }
+    if (backdrop) {
+        backdrop.addEventListener('click', closeRoutineDrawer);
+    }
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            closeRoutineDrawer();
+        }
+    });
+
+    window.openRoutineDrawer = openRoutineDrawer;
+    return openRoutineDrawer;
 }
 
 function getRoutineIdFromUrl() {
@@ -680,6 +810,7 @@ function loadRoutineDraft() {
         if (draft && Array.isArray(draft.items)) {
             routineState.title = draft.title || 'Untitled routine';
             routineState.items = draft.items.slice(0, maxRoutineItems);
+            routineState.selected = routineState.items.length > 0;
         }
     } catch (error) {
         console.error('Error loading routine draft:', error);
@@ -963,16 +1094,27 @@ function createRoutineListItem(routine) {
     item.classList.add('routineListItem');
     item.tabIndex = 0;
     item.setAttribute('role', 'button');
-    item.title = 'Open routine';
-    item.addEventListener('click', () => loadRoutine(routine.id, { source: 'user' }));
-    item.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
+    const isActive = routine.id === routineState.id && routineState.selected === true;
+    item.title = isActive ? 'Close routine' : 'Open routine';
+    item.addEventListener('click', () => {
+        if (isActive) {
+            deselectRoutine();
+        } else {
             loadRoutine(routine.id, { source: 'user' });
         }
     });
+    item.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (isActive) {
+                deselectRoutine();
+            } else {
+                loadRoutine(routine.id, { source: 'user' });
+            }
+        }
+    });
 
-    if (routine.id === routineState.id) {
+    if (isActive) {
         item.classList.add('active');
     }
 
@@ -1063,6 +1205,7 @@ async function loadRoutine(routineId, options = {}) {
         routineState.ownerIsAnonymous = data.ownerIsAnonymous === true;
         routineState.items = Array.isArray(data.items) ? data.items.slice(0, maxRoutineItems) : [];
         routineState.canEdit = Boolean(user && data.ownerUid === user.uid);
+        routineState.selected = true;
         routineState.viewMode = (source === 'url' && getRoutineViewModeFromUrl()) || !routineState.canEdit;
 
         if (!routineState.canEdit && source === 'cache') {
@@ -1110,28 +1253,43 @@ function renderRoutinePanel() {
     const viewButton = document.getElementById('routine-view-btn');
     const itemsContainer = document.getElementById('routine-items');
     const isEditing = routineState.canEdit && !routineState.viewMode;
+    const isSelected = routineState.selected === true;
 
     updateRoutineViewModeClass();
+    document.body.classList.toggle('routineAddEnabled', isSelected && isEditing);
     titleInput.value = routineState.title;
-    titleInput.disabled = !isEditing;
-    addNoteButton.disabled = !isEditing;
-    shareButton.disabled = !routineState.id && routineState.items.length === 0;
+    updateRoutineTitleOverflow();
+    titleInput.disabled = !isEditing || !isSelected;
+    addNoteButton.disabled = !isEditing || !isSelected;
+    shareButton.disabled = !isSelected || (!routineState.id && routineState.items.length === 0);
     if (deleteButton) {
-        deleteButton.disabled = !isEditing || !routineState.id;
+        deleteButton.disabled = !isEditing || !isSelected || !routineState.id;
     }
-    viewButton.textContent = routineState.viewMode ? 'Edit Mode' : 'View Mode';
-    viewButton.hidden = !routineState.canEdit && routineState.viewMode;
+    const viewLabel = routineState.viewMode ? 'Edit Mode' : 'View Mode';
+    viewButton.title = viewLabel;
+    viewButton.setAttribute('aria-label', viewLabel);
+    const viewIcon = viewButton.querySelector('i');
+    if (viewIcon) {
+        viewIcon.className = routineState.viewMode ? 'fa-solid fa-pen' : 'fa-solid fa-eye';
+    }
+    viewButton.hidden = !isSelected || (!routineState.canEdit && routineState.viewMode);
     itemsContainer.replaceChildren();
     renderRoutineList(routineSummaries);
 
     if (routineState.items.length === 0) {
         const empty = document.createElement('p');
         empty.classList.add('routineEmpty');
-        empty.textContent = routineState.viewMode
+        empty.textContent = !isSelected
+            ? 'Select a routine from the list, or start a new one.'
+            : routineState.viewMode
             ? 'This routine has no visible items.'
             : routineState.canEdit
             ? 'Add moves with the + button on dictionary entries, or add a note.'
             : 'This shared routine has no items.';
+        const emptyIcon = document.createElement('i');
+        emptyIcon.classList.add('fa-solid', isSelected ? 'fa-list-check' : 'fa-hand-pointer');
+        emptyIcon.setAttribute('aria-hidden', 'true');
+        empty.prepend(emptyIcon);
         itemsContainer.appendChild(empty);
         return;
     }
@@ -1150,12 +1308,21 @@ function createRoutineItemElement(item, index) {
     row.classList.add('routineItem');
     row.dataset.index = index;
 
-    if (isEditing) {
-        row.draggable = true;
-        row.addEventListener('dragstart', handleRoutineDragStart);
-        row.addEventListener('dragend', handleRoutineDragEnd);
-        row.addEventListener('dragover', handleRoutineDragOver);
-        row.addEventListener('drop', handleRoutineDrop);
+    const rail = document.createElement('div');
+    rail.classList.add('routineItemRail');
+    row.appendChild(rail);
+
+    if (item.type === 'note') {
+        row.classList.add('routineItemNote');
+    } else {
+        const stepNumber = routineState.items
+            .slice(0, index)
+            .filter(routineItem => routineItem.type === 'entry').length + 1;
+        const badge = document.createElement('span');
+        badge.classList.add('routineStepBadge');
+        badge.textContent = stepNumber;
+        badge.title = `Step ${stepNumber}`;
+        rail.appendChild(badge);
     }
 
     const dragHandle = document.createElement('span');
@@ -1165,7 +1332,11 @@ function createRoutineItemElement(item, index) {
     if (isEditing) {
         dragHandle.addEventListener('pointerdown', handleRoutinePointerDragStart);
     }
-    row.appendChild(dragHandle);
+    const gripIcon = document.createElement('i');
+    gripIcon.classList.add('fa-solid', 'fa-grip-lines');
+    gripIcon.setAttribute('aria-hidden', 'true');
+    dragHandle.appendChild(gripIcon);
+    rail.appendChild(dragHandle);
 
     const main = document.createElement('div');
     main.classList.add('routineItemMain');
@@ -1176,6 +1347,10 @@ function createRoutineItemElement(item, index) {
                 item.text = value;
                 scheduleRoutineSave();
             }));
+            const hint = document.createElement('p');
+            hint.classList.add('routineNoteHint');
+            hint.textContent = 'Markdown: # header, **bold**, *italic*, __underline__, - lists, etc';
+            main.appendChild(hint);
         } else if (String(item.text || '').trim()) {
             main.appendChild(createRoutineNoteDisplay(item.text, true));
         } else {
@@ -1199,10 +1374,7 @@ function createRoutineItemElement(item, index) {
         }
 
         if (isEditing) {
-            main.appendChild(createRoutineTextarea(item.note || '', 'Notes — supports Markdown', false, value => {
-                item.note = value;
-                scheduleRoutineSave();
-            }));
+            main.appendChild(createRoutineNoteEditor(item));
         } else if (String(item.note || '').trim()) {
             main.appendChild(createRoutineNoteDisplay(item.note));
         }
@@ -1213,12 +1385,99 @@ function createRoutineItemElement(item, index) {
     const controls = document.createElement('div');
     controls.classList.add('routineItemControls');
 
-    controls.appendChild(createRoutineIconButton('\u2191', 'Move up', () => moveRoutineItem(index, index - 1), !isEditing || index === 0));
-    controls.appendChild(createRoutineIconButton('\u2193', 'Move down', () => moveRoutineItem(index, index + 1), !isEditing || index === routineState.items.length - 1));
-    controls.appendChild(createRoutineIconButton('', 'Remove from routine', () => removeRoutineItem(index), !isEditing, ['fa-solid', 'fa-trash-can']));
+    const moveUpButton = createRoutineIconButton('\u2191', 'Move up', () => {
+        const currentIndex = Number(row.dataset.index);
+        moveRoutineItem(currentIndex, currentIndex - 1);
+    }, !isEditing || index === 0, ['fa-solid', 'fa-arrow-up']);
+    moveUpButton.dataset.routineAction = 'up';
+    const moveDownButton = createRoutineIconButton('\u2193', 'Move down', () => {
+        const currentIndex = Number(row.dataset.index);
+        moveRoutineItem(currentIndex, currentIndex + 1);
+    }, !isEditing || index === routineState.items.length - 1, ['fa-solid', 'fa-arrow-down']);
+    moveDownButton.dataset.routineAction = 'down';
+    const removeButton = createRoutineIconButton('', 'Remove from routine', () => {
+        removeRoutineItem(Number(row.dataset.index));
+    }, !isEditing, ['fa-solid', 'fa-trash-can']);
+    removeButton.dataset.routineAction = 'remove';
+    controls.append(moveUpButton, moveDownButton, removeButton);
     row.appendChild(controls);
 
     return row;
+}
+
+function createRoutineNoteEditor(item) {
+    let hasNote = Boolean(String(item.note || '').trim());
+    const wrapper = document.createElement('div');
+    wrapper.classList.add('routineNoteEditor');
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.classList.add('routineNoteToggle');
+    const toggleIcon = document.createElement('i');
+    toggleIcon.classList.add('fa-solid', 'fa-note-sticky');
+    toggleIcon.setAttribute('aria-hidden', 'true');
+    const toggleLabel = document.createElement('span');
+    toggle.append(toggleIcon, toggleLabel);
+    wrapper.appendChild(toggle);
+
+    let noteDisplay = null;
+    if (hasNote) {
+        noteDisplay = createRoutineNoteDisplay(item.note);
+        wrapper.appendChild(noteDisplay);
+    }
+
+    const editor = document.createElement('div');
+    editor.classList.add('routineNoteEditorBody');
+    const textarea = createRoutineTextarea(item.note || '', 'Notes for this move — supports Markdown', false, value => {
+        item.note = value;
+        scheduleRoutineSave();
+    });
+    const hint = document.createElement('p');
+    hint.classList.add('routineNoteHint');
+    hint.textContent = 'Markdown: # header, **bold**, *italic*, __underline__, - lists, etc';
+    editor.append(textarea, hint);
+
+    const updateToggle = () => {
+        const isOpen = wrapper.classList.contains('open');
+        toggleLabel.textContent = isOpen ? 'Close note editor' : (hasNote ? 'Edit note' : 'Add note');
+        if (noteDisplay) {
+            noteDisplay.style.display = isOpen ? 'none' : '';
+        }
+    };
+
+    toggle.addEventListener('click', () => {
+        wrapper.classList.toggle('open');
+
+        if (wrapper.classList.contains('open')) {
+            updateToggle();
+            textarea.focus();
+            return;
+        }
+
+        const trimmedNote = String(item.note || '').trim();
+
+        if (noteDisplay) {
+            if (trimmedNote) {
+                const freshDisplay = createRoutineNoteDisplay(item.note);
+                noteDisplay.replaceWith(freshDisplay);
+                noteDisplay = freshDisplay;
+            } else {
+                noteDisplay.remove();
+                noteDisplay = null;
+                hasNote = false;
+            }
+        } else if (trimmedNote) {
+            noteDisplay = createRoutineNoteDisplay(item.note);
+            wrapper.insertBefore(noteDisplay, editor);
+            hasNote = true;
+        }
+
+        updateToggle();
+    });
+
+    wrapper.append(editor);
+    updateToggle();
+    return wrapper;
 }
 
 function createRoutineNoteDisplay(text, isStandalone = false) {
@@ -1490,7 +1749,27 @@ function createRoutineIconButton(text, title, onClick, disabled = false, iconCla
 
 function handleRoutineTitleInput(event) {
     routineState.title = event.target.value.trim() || 'Untitled routine';
+    updateRoutineTitleOverflow();
     scheduleRoutineSave();
+}
+
+function updateRoutineTitleOverflow() {
+    const titleInput = document.getElementById('routine-title');
+
+    if (!titleInput) {
+        return;
+    }
+
+    if (!updateRoutineTitleOverflow.canvas) {
+        updateRoutineTitleOverflow.canvas = document.createElement('canvas');
+    }
+
+    const context = updateRoutineTitleOverflow.canvas.getContext('2d');
+    const style = getComputedStyle(titleInput);
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const textWidth = context.measureText(titleInput.value).width;
+
+    titleInput.classList.toggle('titleOverflow', textWidth > titleInput.clientWidth - 4);
 }
 
 function toggleRoutineViewMode() {
@@ -1508,6 +1787,11 @@ function updateRoutineViewModeClass() {
 }
 
 function addDictionaryEntryToRoutine(data) {
+    if (!routineState.selected) {
+        setRoutineStatus('Select or create a routine first.');
+        return;
+    }
+
     if (!routineState.canEdit || routineState.viewMode) {
         setRoutineStatus('This routine is view-only. Start a new routine to make changes.');
         return;
@@ -1527,11 +1811,19 @@ function addDictionaryEntryToRoutine(data) {
     });
 
     renderRoutinePanel();
+    scrollRoutineItemsToEnd();
     showRoutineToast(`Added ${data.dictName || 'move'} to routine.`);
+    if (window.openRoutineDrawer) {
+        window.openRoutineDrawer();
+    }
     scheduleRoutineSave();
 }
 
 function addRoutineNote() {
+    if (!routineState.selected) {
+        return;
+    }
+
     if (!routineState.canEdit || routineState.viewMode) {
         return;
     }
@@ -1548,8 +1840,17 @@ function addRoutineNote() {
     });
 
     renderRoutinePanel();
+    scrollRoutineItemsToEnd();
     showRoutineToast('Added note to routine.');
     scheduleRoutineSave();
+}
+
+function scrollRoutineItemsToEnd() {
+    const itemsContainer = document.getElementById('routine-items');
+    const lastItem = itemsContainer && itemsContainer.lastElementChild;
+    if (lastItem) {
+        lastItem.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
 }
 
 function removeRoutineItem(index) {
@@ -1573,35 +1874,70 @@ function moveRoutineItem(fromIndex, toIndex) {
 
     const [item] = routineState.items.splice(fromIndex, 1);
     routineState.items.splice(toIndex, 0, item);
-    renderRoutinePanel();
+    reorderRoutineItemRows(fromIndex, toIndex);
     scheduleRoutineSave();
 }
 
-function handleRoutineDragStart(event) {
-    routineState.dragIndex = Number(event.currentTarget.dataset.index);
-    event.currentTarget.classList.add('dragging');
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', String(routineState.dragIndex));
-}
+function reorderRoutineItemRows(fromIndex, toIndex) {
+    const itemsContainer = document.getElementById('routine-items');
+    const rows = Array.from(itemsContainer.querySelectorAll('.routineItem'));
+    const rowByIndex = new Map(rows.map(row => [Number(row.dataset.index), row]));
+    const oldOrder = Array.from({ length: routineState.items.length }, (_, i) => i);
+    oldOrder.splice(toIndex, 0, oldOrder.splice(fromIndex, 1)[0]);
+    const isEditing = routineState.canEdit && !routineState.viewMode;
+    let entryCount = 0;
+    const movedRow = rowByIndex.get(fromIndex);
+    const movedNewIndex = oldOrder.indexOf(fromIndex);
 
-function handleRoutineDragEnd(event) {
-    event.currentTarget.classList.remove('dragging');
-    routineState.dragIndex = null;
-}
+    if (movedRow && movedNewIndex !== -1) {
+        movedRow.style.animation = 'none';
+        let referenceRow = null;
+        for (let i = movedNewIndex - 1; i >= 0; i -= 1) {
+            referenceRow = rowByIndex.get(oldOrder[i]);
+            if (referenceRow) {
+                break;
+            }
+        }
 
-function handleRoutineDragOver(event) {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-}
-
-function handleRoutineDrop(event) {
-    event.preventDefault();
-    if (routineState.dragIndex === null) {
-        return;
+        if (referenceRow) {
+            referenceRow.after(movedRow);
+        } else {
+            itemsContainer.prepend(movedRow);
+        }
     }
 
-    const toIndex = Number(event.currentTarget.dataset.index);
-    moveRoutineItem(routineState.dragIndex, toIndex);
+    oldOrder.forEach((oldIndex, newIndex) => {
+        const row = rowByIndex.get(oldIndex);
+
+        if (!row) {
+            return;
+        }
+
+        row.dataset.index = newIndex;
+
+        const item = routineState.items[newIndex];
+        if (item && item.type === 'entry') {
+            entryCount += 1;
+            const badge = row.querySelector('.routineStepBadge');
+            if (badge) {
+                badge.textContent = entryCount;
+                badge.title = `Step ${entryCount}`;
+            }
+        }
+
+        const upButton = row.querySelector('[data-routine-action="up"]');
+        const downButton = row.querySelector('[data-routine-action="down"]');
+        const removeButton = row.querySelector('[data-routine-action="remove"]');
+        if (upButton) {
+            upButton.disabled = !isEditing || newIndex === 0;
+        }
+        if (downButton) {
+            downButton.disabled = !isEditing || newIndex === routineState.items.length - 1;
+        }
+        if (removeButton) {
+            removeButton.disabled = !isEditing;
+        }
+    });
 }
 
 function handleRoutinePointerDragStart(event) {
@@ -1620,6 +1956,18 @@ function handleRoutinePointerDragStart(event) {
         targetIndex: Number(row.dataset.index),
         handle: event.currentTarget
     };
+
+    const rowRect = row.getBoundingClientRect();
+    routinePointerDrag.grabOffsetX = event.clientX - rowRect.left;
+    routinePointerDrag.grabOffsetY = event.clientY - rowRect.top;
+
+    const ghost = row.cloneNode(true);
+    ghost.classList.add('routineDragGhost');
+    ghost.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+    ghost.style.width = `${rowRect.width}px`;
+    ghost.style.transform = `translate(${rowRect.left}px, ${rowRect.top}px)`;
+    routinePointerDrag.ghost = ghost;
+    document.body.appendChild(ghost);
 
     row.classList.add('dragging');
     row.classList.add('routineDropBefore');
@@ -1640,6 +1988,11 @@ function handleRoutinePointerDragMove(event) {
     }
 
     event.preventDefault();
+
+    if (routinePointerDrag.ghost) {
+        routinePointerDrag.ghost.style.transform = `translate(${event.clientX - routinePointerDrag.grabOffsetX}px, ${event.clientY - routinePointerDrag.grabOffsetY}px)`;
+    }
+
     const target = document.elementFromPoint(event.clientX, event.clientY);
     const targetRow = target ? target.closest('.routineItem') : null;
 
@@ -1690,6 +2043,10 @@ function handleRoutinePointerDragCancel() {
 }
 
 function cleanupRoutinePointerDrag() {
+    if (routinePointerDrag && routinePointerDrag.ghost) {
+        routinePointerDrag.ghost.remove();
+    }
+
     document.body.classList.remove('routineDragging');
     document.querySelectorAll('.routineItem.dragging, .routineDropBefore, .routineDropAfter').forEach(row => {
         row.classList.remove('dragging', 'routineDropBefore', 'routineDropAfter');
@@ -1714,6 +2071,7 @@ function startNewRoutine(clearUrl = true) {
         items: [],
         canEdit: true,
         viewMode: false,
+        selected: true,
         saveTimer: null,
         dragIndex: null
     };
@@ -1728,6 +2086,34 @@ function startNewRoutine(clearUrl = true) {
     document.getElementById('routine-share-box').hidden = true;
     renderRoutinePanel();
     setRoutineStatus('New routine started.');
+}
+
+async function deselectRoutine() {
+    if (routineState.id && routineState.canEdit && !routineState.viewMode) {
+        await saveCurrentRoutine();
+    }
+
+    clearTimeout(routineState.saveTimer);
+    routineState = {
+        id: null,
+        title: '',
+        ownerUid: null,
+        ownerIsAnonymous: true,
+        items: [],
+        canEdit: true,
+        viewMode: false,
+        selected: false,
+        saveTimer: null,
+        dragIndex: null
+    };
+
+    setRoutineUrl(null);
+    setRoutineViewUrl(false);
+    localStorage.removeItem(routineStorageKey);
+    localStorage.removeItem(routineDraftStorageKey);
+    document.getElementById('routine-share-box').hidden = true;
+    renderRoutinePanel();
+    setRoutineStatus('No routine selected.');
 }
 
 async function deleteCurrentRoutine() {
@@ -1927,8 +2313,19 @@ async function shareCurrentRoutine() {
 
 function setRoutineStatus(message) {
     const status = document.getElementById('routine-status');
-    if (status) {
-        status.textContent = message;
+    if (!status) {
+        return;
+    }
+
+    status.textContent = message;
+    status.classList.remove('is-ok', 'is-pending', 'is-error');
+
+    if (/unable|failed|denied|requires/i.test(message)) {
+        status.classList.add('is-error');
+    } else if (/saving|unsaved/i.test(message)) {
+        status.classList.add('is-pending');
+    } else if (message) {
+        status.classList.add('is-ok');
     }
 }
 

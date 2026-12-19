@@ -1,7 +1,18 @@
+html {
+    --primary-color: #253d5b;
+    --background-color: #a2a7b6;
+    --surface-color: #ffffff;
+    --text-color: #000000;
+    --text-on-primary: #ffffff;
+    --border-color: #000000;
+    --error-color: #a40707;
+}
+
 body {
     font-family: Georgia, serif;
     margin: 0;
-    background-color: #a2a7b6;
+    background-color: var(--background-color);
+    color: var(--text-color);
 }
 
 div.container {
@@ -26,15 +37,15 @@ div.header {
     justify-content: center;
     align-items: center;
     width: 100%;
-    background-color: #ffffff;
+    background-color: var(--surface-color);
     padding: 0 10%;
     height: 120px;
     text-align: center;
 }
 
 button {
-    background-color: #253d5b;
-    color: #ffffff;
+    background-color: var(--primary-color);
+    color: var(--text-on-primary);
     border: none;
     min-width: 100px;
     font-size: 16px;
@@ -82,12 +93,59 @@ button:hover {
     width: 18px;
 }
 
+.header {
+    position: relative;
+}
+
+.header .themeToggle {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: var(--border-color) 1px solid;
+    background-color: var(--surface-color);
+    color: var(--text-color);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Georgia, serif;
+    transition: all 150ms ease-in-out;
+}
+
+.header .themeToggle:hover {
+    background-color: var(--primary-color);
+    color: var(--text-on-primary);
+}
+
+.header .themeToggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --primary-color: #4a3a6b;
+    --background-color: #16121d;
+    --surface-color: #2a2340;
+    --text-color: #ece6f5;
+    --border-color: #4d4270;
+    --error-color: #ff9d9d;
+}
+
+#error-message {
+    color: var(--error-color);
+}
+
 input {
     width: 100%;
     height: 50px;
     font-size: 1.1em;
     padding: 10px;
-    border: #000000 1px solid;
+    border: var(--border-color) 1px solid;
     box-sizing: border-box;
     font-family: Georgia, serif;
 }

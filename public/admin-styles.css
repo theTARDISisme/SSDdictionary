@@ -62,10 +62,10 @@
     transform: translate(-50%, -50%);
     width: 80%;
     max-width: 600px;
-    background-color: #ffffff;
+    background-color: var(--surface-color);
     padding: 30px;
     box-shadow: 0 0 20px 0 #00000075;
-    border: #000000 1px solid;
+    border: var(--border-color) 1px solid;
     box-sizing: border-box;
 }
 
@@ -124,6 +124,13 @@
 .entryForm label {
     display: block;
     margin-top: 10px;
+}
+
+.entryForm input,
+.entryForm textarea,
+.entryForm select {
+    background-color: var(--field-color);
+    color: var(--text-color);
 }
 
 .entryFormNotice {

@@ -26,6 +26,7 @@
     <link rel="manifest" href="/site.webmanifest">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="styles.css">
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-compat.js"></script>
     <script src="firebase-config.js"></script>
@@ -37,26 +38,51 @@
     <div>
         <h1>SSD Dictionary Web App</h1>
         <p>The <i>Unofficial</i>, Searchable Star Stable Dressage Dictionary Database</p>
-        <p>Entries and media sourced from <a href="https://www.starstabledressage.com/" target="_blank">Star Stable Dressage</a>. This website has no affiliation with SSD.</p>
-        <p>To report bugs or provide feedback, join the <a href="https://discord.gg/NfwwVBD6vq" target="_blank">Discord Server</a>.</p>
-        <p>Created by Antonia Majorsnake and Rose Cherryleaf.</p>
-        <p><a href="/routines">Routine Builder</a></p>
+
     </div>
+</div>
+
+<div class="infoPanel" id="infoPanel" hidden>
+    <p>Use the <b>list button</b> to open the routine builder. You can search for moves, click <b>+</b> to add them, and drag to reorder.</p>
+    <p>Entries and media sourced from <a href="https://www.starstabledressage.com/" target="_blank">Star Stable Dressage</a>. This website has no affiliation with SSD.</p>
+    <p>To report bugs or provide feedback, join the <a href="https://discord.gg/NfwwVBD6vq" target="_blank">Discord Server</a>.</p>
+    <p>Created by Antonia Majorsnake and Rose Cherryleaf, owners of Cute Doves (<a href="https://www.instagram.com/sso.cutedoves" target="_blank">Instagram</a>, <a href="https://discord.gg/D8a3DC63y" target="_blank">Discord Server</a>)</p>
+</div>
+
+<div class="floatingActions">
+    <button type="button" class="floatingActionButton" id="infoToggleBtn" title="About" aria-label="About">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="floatingActionButton" id="routineOpenBtn" title="Routine Builder" aria-label="Routine Builder">
+        <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+    </button>
+    <div class="floatingActionSlot" id="themeToggleSlot"></div>
 </div>
 
 <div id="search-container">
     <div class="searchArea container">
         <input type="text" class="searchBar" id="search-bar" placeholder="Search dictionary">
-        <select class="searchCategory">
-            <optgroup label = "Search By">
-                <option value="all">All</option>
-                <option value="dictName">Move Name</option>
-                <option value="dictDef">Definition</option>
-            </optgroup>
-        </select>
+        <div class="searchCategoryWrapper">
+            <select class="searchCategory">
+                <optgroup label = "Search By">
+                    <option value="all">All</option>
+                    <option value="dictName">Move Name</option>
+                    <option value="dictDef">Definition</option>
+                </optgroup>
+            </select>
+            <svg class="selectArrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+        </div>
         <div class="categoryFilter relative" id="categoryFilter">
             <button type="button" class="categoryDropdownToggle" id="categoryFilterButton">
-                <img src="images/bars-filter.svg">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     width="24"
+                     height="24"
+                     fill="currentColor">
+                    <path d="M24,2v3H0V2H24ZM8,23h8v-3H8v3ZM4,14H20v-3H4v3Z"/>
+                </svg>
             </button>
             <div class="categoryDropdown">
                 <div id="categoryDropdownContent" style="overflow-y: scroll; max-height: 200px;">
@@ -72,6 +98,68 @@
 
     <div class="results" id="dictionary-container">
         <div id="loading-indicator">Loading...</div>
+    </div>
+</div>
+
+<div class="routineDrawerBackdrop" id="routineDrawerBackdrop"></div>
+<div class="routineDrawer" id="routineDrawer" role="dialog" aria-modal="true" aria-label="Routine Builder">
+    <div class="routineDrawerHeader">
+        <h2><i class="fa-solid fa-list-check" aria-hidden="true"></i> Routine Builder</h2>
+        <button type="button" class="routineIconButton" id="routineDrawerClose" title="Close" aria-label="Close routine builder">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="routineDrawerBody">
+        <aside class="routineLibrary">
+            <div class="routineLibraryHeader">
+                <h2>My Routines</h2>
+                <button type="button" class="routineButton routineButtonSmall" id="routine-new-btn">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> New
+                </button>
+            </div>
+            <div class="routineAuth">
+                <p id="routine-auth-status">Checking sign-in...</p>
+                <div class="routineAuthActions">
+                    <button type="button" class="routineButton googleSignInButton" id="routine-google-btn" title="Sign in with Google to save routines permanently">
+                        <svg class="googleIcon" aria-hidden="true" viewBox="0 0 18 18" focusable="false">
+                            <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.12-.84 2.07-1.8 2.71v2.25h2.92c1.7-1.57 2.68-3.88 2.68-6.6z"></path>
+                            <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.2l-2.92-2.25c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.32C2.44 15.98 5.49 18 9 18z"></path>
+                            <path fill="#FBBC05" d="M3.97 10.71c-.18-.54-.28-1.12-.28-1.71s.1-1.17.28-1.71V4.97H.96C.35 6.18 0 7.55 0 9s.35 2.82.96 4.03l3.01-2.32z"></path>
+                            <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.49 0 2.44 2.02.96 4.97l3.01 2.32C4.68 5.16 6.66 3.58 9 3.58z"></path>
+                        </svg>
+                        <span class="googleButtonText">Sign in to save</span>
+                    </button>
+                    <button type="button" class="routineButton" id="routine-signout-btn" hidden>Sign Out</button>
+                </div>
+            </div>
+            <p class="routineLibraryStatus" id="routine-library-status"></p>
+            <div class="routineList" id="routine-list"></div>
+        </aside>
+
+        <main id="routine-panel" class="routinePanel">
+            <div class="routineTop">
+                <label class="routineTitleField" for="routine-title">
+                    <span>Current Routine</span>
+                    <input type="text" id="routine-title" maxlength="80" placeholder="Untitled routine">
+                </label>
+                <div class="routineActions">
+                    <button type="button" class="routineButton routineButtonIcon presentationKeep" id="routine-view-btn" title="View Mode" aria-label="View Mode">
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="routineButton routineButtonIcon" id="routine-share-btn" title="Share routine" aria-label="Share routine">
+                        <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="routineButton routineButtonIcon routineAddNoteButton" id="routine-add-note-btn" title="Add note" aria-label="Add note">
+                        <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <p class="routineStatus" id="routine-status"></p>
+            <div class="routineShareBox" id="routine-share-box" hidden>
+                <input type="text" id="routine-share-link" readonly>
+            </div>
+            <div class="routineItems" id="routine-items"></div>
+        </main>
     </div>
 </div>
 
