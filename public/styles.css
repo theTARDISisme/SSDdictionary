@@ -1736,6 +1736,10 @@ body.routineDragging {
     background-color: var(--surface-color);
 }
 
+body.routineViewMode #routineOpenBtn {
+    display: none;
+}
+
 .routineViewMode .routineItems {
     gap: 16px;
 }
@@ -1767,8 +1771,13 @@ body.routineDragging {
 }
 
 .routineViewMode .routineDrawer {
-    width: 100vw;
+    width: calc(100vw - var(--scrollbar-w, 0px));
     box-shadow: none;
+}
+
+.routineViewMode .floatingActions,
+.routineViewMode .infoPanel {
+    z-index: 1100;
 }
 
 .routineViewMode .routineDrawerBody {

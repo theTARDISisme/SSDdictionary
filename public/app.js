@@ -2131,8 +2131,9 @@ function handleRoutinePointerDragMove(event) {
     routinePointerDrag.targetIndex = Math.max(0, Math.min(insertionIndex, routineState.items.length - 1));
 }
 
-const ROUTINE_DRAG_SCROLL_EDGE = 64;
-const ROUTINE_DRAG_SCROLL_MAX_SPEED = 16;
+const ROUTINE_DRAG_SCROLL_EDGE_TOP = 150;
+const ROUTINE_DRAG_SCROLL_EDGE_BOTTOM = 64;
+const ROUTINE_DRAG_SCROLL_MAX_SPEED = 18;
 
 function getRoutineDragScrollContainer(row) {
     let element = row.parentElement;
@@ -2161,16 +2162,19 @@ function routineDragAutoScroll() {
         let direction = 0;
         let intensity = 0;
 
-        if (drag.pointerY < rect.top + ROUTINE_DRAG_SCROLL_EDGE) {
+        if (drag.pointerY < rect.top + ROUTINE_DRAG_SCROLL_EDGE_TOP) {
             direction = -1;
-            intensity = Math.min(1, (rect.top + ROUTINE_DRAG_SCROLL_EDGE - drag.pointerY) / ROUTINE_DRAG_SCROLL_EDGE);
-        } else if (drag.pointerY > rect.bottom - ROUTINE_DRAG_SCROLL_EDGE) {
+            intensity = Math.min(1, (rect.top + ROUTINE_DRAG_SCROLL_EDGE_TOP - drag.pointerY) / ROUTINE_DRAG_SCROLL_EDGE_TOP);
+        } else if (drag.pointerY > rect.bottom - ROUTINE_DRAG_SCROLL_EDGE_BOTTOM) {
             direction = 1;
-            intensity = Math.min(1, (drag.pointerY - (rect.bottom - ROUTINE_DRAG_SCROLL_EDGE)) / ROUTINE_DRAG_SCROLL_EDGE);
+            intensity = Math.min(1, (drag.pointerY - (rect.bottom - ROUTINE_DRAG_SCROLL_EDGE_BOTTOM)) / ROUTINE_DRAG_SCROLL_EDGE_BOTTOM);
         }
 
-        if (direction !== 0 && (direction === -1 ? container.scrollTop > 0 : container.scrollTop < maxScroll)) {
-            container.scrollTop += direction * intensity * ROUTINE_DRAG_SCROLL_MAX_SPEED;
+        if (direction !== 0) {
+            intensity = intensity * intensity;
+            if (direction === -1 ? container.scrollTop > 0 : container.scrollTop < maxScroll) {
+                container.scrollTop += direction * intensity * ROUTINE_DRAG_SCROLL_MAX_SPEED;
+            }
         }
     }
 
